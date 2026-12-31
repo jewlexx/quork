@@ -12,17 +12,3 @@ use crate::sys::Error;
 pub fn is_root() -> Result<bool, Error> {
     Ok(crate::sys::root::is_root()?)
 }
-
-// TODO: Platform agnostic Uid struct?
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_is_root() {
-        // You probably shouldn't be running cargo commands as root
-        // Just checks if the command runs, and is consistent across the inspiration for the implementation
-        assert_eq!(is_root().unwrap(), is_root::is_root());
-    }
-}

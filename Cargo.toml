@@ -45,6 +45,3 @@ root = [
 sized_string = []
 std = ["alloc"]
 traits = []
-
-[dev-dependencies]
-is-root = "0.1"
