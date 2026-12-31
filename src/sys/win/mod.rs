@@ -1,13 +1,12 @@
 //! Windows specific functionality.
 
-use windows_sys::Win32::Foundation::GetLastError;
-
 #[cfg(feature = "network")]
 pub mod network;
 
 #[cfg(feature = "root")]
 pub mod root;
 
+#[cfg(feature = "com")]
 mod com;
 
 /// A type alias for the result type used in this crate.
@@ -40,11 +39,18 @@ impl Error {
 
 impl core::fmt::Display for Error {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        let win_error = unsafe { GetLastError() };
-
         f.write_str(self.message())?;
 
-        write!(f, "Windows error code: {win_error:x}.")
+        #[cfg(feature = "windows-sys")]
+        {
+            use windows_sys::Win32::Foundation::GetLastError;
+
+            let win_error = unsafe { GetLastError() };
+
+            write!(f, "Windows error code: {win_error:x}.")?;
+        }
+
+        Ok(())
     }
 }
 
