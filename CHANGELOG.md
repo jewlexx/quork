@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Removed unused `TruncatedFormatter` struct
 - Removed proc-macro-error2 crate
 - Fully replaced bloated `windows` crate with `windows-sys`
-- Enable `alloc` feature automatically with `std` feature
+- Removed `std` and `alloc` crates when not needed
 
 ### Added
 
