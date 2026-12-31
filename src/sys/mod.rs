@@ -8,6 +8,8 @@ pub mod unix;
 
 mod r#impl;
 
+use core::convert::Infallible;
+
 pub use r#impl::*;
 
 #[derive(Debug, thiserror::Error)]
@@ -19,9 +21,8 @@ pub enum Error {
     WindowsError(#[from] super::sys::win::Error),
 }
 
-// Just a little hack for the infallible unix implementations
-impl From<!> for Error {
-    fn from(value: !) -> Self {
-        value as Self
+impl From<Infallible> for Error {
+    fn from(_: Infallible) -> Self {
+        unreachable!()
     }
 }

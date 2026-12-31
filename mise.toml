@@ -1,3 +1,4 @@
 [tools]
 "cargo:cargo-deny" = "latest"
 "cargo:cargo-msrv" = "latest"
+rust               = "stable"
