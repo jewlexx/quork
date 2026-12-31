@@ -2,8 +2,8 @@
 
 use crate::sys::Error;
 
+#[allow(clippy::module_name_repetitions, clippy::double_must_use)]
 #[must_use]
-#[allow(clippy::module_name_repetitions)]
 /// Checks if the process has root privileges
 ///
 /// # Errors

@@ -1,20 +1,13 @@
 //! Network helpers
 
-use windows::Win32::{
-    Networking::{
-        self,
-        NetworkListManager::{
-            INetworkListManager, NLM_CONNECTIVITY, NLM_CONNECTIVITY_DISCONNECTED,
-            NLM_CONNECTIVITY_IPV4_INTERNET, NLM_CONNECTIVITY_IPV4_LOCALNETWORK,
-            NLM_CONNECTIVITY_IPV4_NOTRAFFIC, NLM_CONNECTIVITY_IPV4_SUBNET,
-            NLM_CONNECTIVITY_IPV6_INTERNET, NLM_CONNECTIVITY_IPV6_LOCALNETWORK,
-            NLM_CONNECTIVITY_IPV6_NOTRAFFIC, NLM_CONNECTIVITY_IPV6_SUBNET,
-        },
-    },
-    System::Com::{CLSCTX_ALL, CoCreateInstance},
+use std::os::raw::c_void;
+
+use windows_sys::{
+    Win32::System::Com::{CLSCTX_ALL, CoCreateInstance},
+    core::GUID,
 };
 
-use crate::network::IpVersion;
+use crate::{network::IpVersion, sys::win::Error};
 
 use super::com::ComInit;
 
@@ -58,10 +51,10 @@ impl Connectivity {
     /// # Errors
     /// - Can fail for any of the many reasons the internal windows API could fail
     /// - Can fail if the network result is invalid
-    pub fn try_get() -> windows::core::Result<Self> {
+    pub fn try_get() -> Result<Self, Error> {
         unsafe {
-            let manager = get_networklist_manager()?;
-            get_connectivity(&manager)
+            let manager = get_networklist_manager();
+            get_connectivity(manager)
         }
     }
 
@@ -84,9 +77,21 @@ impl Connectivity {
     }
 }
 
-impl From<NLM_CONNECTIVITY> for Connectivity {
-    fn from(connectivity: NLM_CONNECTIVITY) -> Self {
-        match connectivity {
+impl TryFrom<i32> for Connectivity {
+    type Error = Error;
+
+    fn try_from(connectivity: i32) -> Result<Self, Self::Error> {
+        pub const NLM_CONNECTIVITY_DISCONNECTED: i32 = 0;
+        pub const NLM_CONNECTIVITY_IPV4_INTERNET: i32 = 64;
+        pub const NLM_CONNECTIVITY_IPV4_LOCALNETWORK: i32 = 32;
+        pub const NLM_CONNECTIVITY_IPV4_NOTRAFFIC: i32 = 1;
+        pub const NLM_CONNECTIVITY_IPV4_SUBNET: i32 = 16;
+        pub const NLM_CONNECTIVITY_IPV6_INTERNET: i32 = 1024;
+        pub const NLM_CONNECTIVITY_IPV6_LOCALNETWORK: i32 = 512;
+        pub const NLM_CONNECTIVITY_IPV6_NOTRAFFIC: i32 = 2;
+        pub const NLM_CONNECTIVITY_IPV6_SUBNET: i32 = 256;
+
+        Ok(match connectivity {
             NLM_CONNECTIVITY_DISCONNECTED => Connectivity::Disconnected,
             NLM_CONNECTIVITY_IPV4_INTERNET => Connectivity::Ipv4Internet,
             NLM_CONNECTIVITY_IPV4_LOCALNETWORK => Connectivity::Ipv4Localnetwork,
@@ -95,28 +100,13 @@ impl From<NLM_CONNECTIVITY> for Connectivity {
             NLM_CONNECTIVITY_IPV6_LOCALNETWORK => Connectivity::Ipv6Localnetwork,
             NLM_CONNECTIVITY_IPV6_NOTRAFFIC => Connectivity::Ipv6Notraffic,
             NLM_CONNECTIVITY_IPV6_SUBNET => Connectivity::Ipv6Subnet,
-            // NLM_CONNECTIVITY_IPV4_NOTRAFFIC => Connectivity::Ipv4Notraffic,
-            _ => Connectivity::Ipv4Notraffic,
-        }
+            NLM_CONNECTIVITY_IPV4_NOTRAFFIC => Connectivity::Ipv4Notraffic,
+            c => Err(Error::InvalidNetwork(c))?,
+        })
     }
 }
 
-impl From<Connectivity> for NLM_CONNECTIVITY {
-    fn from(connectivity: Connectivity) -> Self {
-        match connectivity {
-            Connectivity::Disconnected => NLM_CONNECTIVITY_DISCONNECTED,
-            Connectivity::Ipv4Internet => NLM_CONNECTIVITY_IPV4_INTERNET,
-            Connectivity::Ipv4Localnetwork => NLM_CONNECTIVITY_IPV4_LOCALNETWORK,
-            Connectivity::Ipv4Notraffic => NLM_CONNECTIVITY_IPV4_NOTRAFFIC,
-            Connectivity::Ipv4Subnet => NLM_CONNECTIVITY_IPV4_SUBNET,
-            Connectivity::Ipv6Internet => NLM_CONNECTIVITY_IPV6_INTERNET,
-            Connectivity::Ipv6Localnetwork => NLM_CONNECTIVITY_IPV6_LOCALNETWORK,
-            Connectivity::Ipv6Notraffic => NLM_CONNECTIVITY_IPV6_NOTRAFFIC,
-            Connectivity::Ipv6Subnet => NLM_CONNECTIVITY_IPV6_SUBNET,
-        }
-    }
-}
-
+#[must_use]
 /// Gets the [`INetworkListManager`] COM interface class GUID.
 ///
 /// Not reccomended for use directly, but rather though the [`Connectivity`] enum
@@ -126,16 +116,23 @@ impl From<Connectivity> for NLM_CONNECTIVITY {
 ///
 /// # Safety
 /// - Interacts with windows api
-pub unsafe fn get_networklist_manager() -> windows::core::Result<INetworkListManager> {
+pub unsafe fn get_networklist_manager() -> *mut c_void {
+    static NLM_CLSID: GUID = GUID::from_u128(0xdcb00c01_570f_4a9b_8d69_199fdba5723b);
+    static INLM_IID: GUID = GUID::from_u128(0xdcb00000_570f_4a9b_8d69_199fdba5723b);
+
     unsafe { ComInit::init() };
 
+    let mut nlm = core::ptr::null_mut();
     unsafe {
         CoCreateInstance(
-            &Networking::NetworkListManager::NetworkListManager,
-            None,
+            &raw const NLM_CLSID,
+            core::ptr::null_mut(),
             CLSCTX_ALL,
-        )
+            &raw const INLM_IID,
+            &raw mut nlm,
+        );
     }
+    nlm
 }
 
 /// Gets the current connectivity to a network.
@@ -147,11 +144,20 @@ pub unsafe fn get_networklist_manager() -> windows::core::Result<INetworkListMan
 ///
 /// # Safety
 /// - Interacts with windows api
-pub unsafe fn get_connectivity(
-    manager: &INetworkListManager,
-) -> windows::core::Result<Connectivity> {
-    let conn = unsafe { manager.GetConnectivity() }?;
-    Ok(conn.into())
+pub unsafe fn get_connectivity(manager: *mut c_void) -> Result<Connectivity, Error> {
+    #[repr(C)]
+    struct INLMVTable {
+        #[allow(non_snake_case)]
+        pub GetConnectivity: unsafe extern "system" fn(
+            *mut core::ffi::c_void,
+            *mut i32,
+        ) -> windows_sys::core::HRESULT,
+    }
+
+    let vtable = unsafe { &*manager.cast::<*const INLMVTable>().read_unaligned() };
+    let res = core::ptr::null_mut();
+    let conn = unsafe { (vtable.GetConnectivity)(manager, res) };
+    conn.try_into()
 }
 
 #[cfg(test)]
@@ -160,6 +166,6 @@ mod tests {
 
     #[test]
     fn test_get_manager() {
-        assert_eq!(unsafe { get_networklist_manager() }.err(), None);
+        assert!(!unsafe { get_networklist_manager() }.is_null());
     }
 }

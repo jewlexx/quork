@@ -25,10 +25,6 @@ spin        = { version = "0.12", optional = true }
 thiserror   = { version = "2.0" }
 
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.101", features = [
-    "Win32_Networking_NetworkListManager",
-    "Win32_System_Com",
-], optional = true }
 windows-sys = { version = "0.101.0", features = [
     "Win32_Foundation",
     "Win32_Networking",
@@ -47,7 +43,7 @@ alloc        = []
 com          = []
 default      = ["all"]
 macros       = ["quork-proc"]
-network      = ["com", "windows"]
+network      = ["com"]
 root         = []
 sized_string = []
 std          = []

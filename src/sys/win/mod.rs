@@ -23,6 +23,8 @@ pub enum Error {
     TokenInformation,
     /// Failed to close handle.
     CloseHandle,
+    /// Invalid network connectivity
+    InvalidNetwork(i32),
 }
 
 impl Error {
@@ -31,6 +33,7 @@ impl Error {
             Error::ProcessToken => "Failed to open process token.",
             Error::TokenInformation => "Failed to get token information.",
             Error::CloseHandle => "Failed to close handle.",
+            Error::InvalidNetwork(_) => "Invalid network connectivity",
         }
     }
 }

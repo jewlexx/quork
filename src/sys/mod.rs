@@ -11,11 +11,11 @@ mod r#impl;
 pub use r#impl::*;
 
 #[derive(Debug, thiserror::Error)]
-/// Errors when checking if process is root
+/// System implementation error
 pub enum Error {
     #[cfg(windows)]
     #[error("Windows related error: {0}")]
-    /// The Windows Process elevation cannot be checked
+    /// Windows related error
     WindowsError(#[from] super::sys::win::Error),
 }
 
