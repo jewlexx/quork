@@ -1,9 +1,6 @@
 //! Utilities to flip booleans
 
-use core::{
-    marker::PhantomData,
-    sync::atomic::{AtomicBool, Ordering},
-};
+use core::sync::atomic::AtomicBool;
 
 /// Flip the given value
 ///
@@ -30,34 +27,21 @@ impl Flip for bool {
 
 /// Error types for the [`FlipImmut`] trait
 #[derive(Debug, thiserror::Error)]
-pub enum Error<T> {
-    /// This error exists to satisfy the use of the `T` type parameter in `no_std` environments
-    Phantom(PhantomData<T>),
-
+pub enum Error {
     #[cfg(feature = "std")]
+    #[error("Error with std lock")]
     /// The error returned by the std `try_lock` method
-    StdLockError(#[from] std::sync::TryLockError<T>),
+    StdLockError,
 
     /// The [`parking_lot::Mutex::try_lock`] function returned [`None`]
     #[cfg(feature = "parking_lot")]
+    #[error("Error with parking lot lock")]
     LockError,
 }
 
 #[allow(clippy::module_name_repetitions)]
 /// Immutable version of the [`Flip`] trait, intended for use on static variables
-///
-/// # Examples
-///
-/// ```
-/// use quork::traits::flip::{FlipImmut, Flip};
-/// use std::sync::atomic::{AtomicBool, Ordering};
-///
-/// static FOO: AtomicBool = AtomicBool::new(false);
-/// assert!(!FOO.load(Ordering::Relaxed));
-/// FOO.flip();
-/// assert!(FOO.load(Ordering::Relaxed));
-/// ```
-pub trait FlipImmut<'a, T: Flip + core::fmt::Debug>
+pub trait TryFlipImmut<T: Flip>
 where
     Self: Sized,
     Self::Error: core::fmt::Debug,
@@ -69,77 +53,62 @@ where
     ///
     /// # Errors
     /// - When `parking_lot` feature is enabled, will return an error if [`parking_lot::Mutex::try_lock()`] returns an error
-    fn try_flip(&'a self) -> Result<(), Self::Error>;
-
-    /// Flip the value
-    ///
-    /// # Panics
-    /// - Will panic if the [`FlipImmut::try_flip`] method returns an error
-    fn flip(&'a self) {
-        self.try_flip().unwrap();
-    }
+    fn try_flip(&self) -> Result<(), Self::Error>;
 
     /// Attempt to flip the value, without mutating the value
     ///
     /// # Errors
     /// - When `parking_lot` feature is enabled, will return an error if [`parking_lot::Mutex::try_lock()`] returns an error
-    fn try_flipped(&'a self) -> Result<T, Self::Error>;
-
-    /// Flip the value
-    ///
-    /// # Panics
-    /// - Will panic if the [`FlipImmut::try_flipped`] method returns an error
-    fn flipped(&'a self) -> T {
-        self.try_flipped().unwrap()
-    }
+    fn try_flipped(&self) -> Result<T, Self::Error>;
 }
 
-impl<'a> FlipImmut<'a, bool> for AtomicBool {
-    type Error = Error<bool>;
+/// Immutable version of the [`Flip`] trait, intended for use on static variables
+///
+/// # Examples
+///
+/// ```
+/// use quork::traits::flip::{TryFlipImmut, Flip};
+/// use std::sync::atomic::{AtomicBool, Ordering};
+///
+/// static FOO: AtomicBool = AtomicBool::new(false);
+/// assert!(!FOO.load(Ordering::Relaxed));
+/// FOO.flip();
+/// assert!(FOO.load(Ordering::Relaxed));
+/// ```
+pub trait FlipImmut<T: Flip>
+where
+    Self: Sized,
+{
+    fn flip(&self);
 
-    fn try_flip(&'a self) -> Result<(), Self::Error> {
-        let val = self.load(Ordering::Relaxed);
-        self.store(!val, Ordering::Relaxed);
-
-        Ok(())
-    }
-
-    fn try_flipped(&'a self) -> Result<bool, Self::Error> {
-        let val = self.load(Ordering::Relaxed);
-
-        Ok(!val)
-    }
+    fn flipped(&self) -> T;
 }
 
 #[cfg(feature = "std")]
 mod _std {
-    use std::sync::{Mutex, MutexGuard};
+    use std::sync::Mutex;
 
-    use super::{Error, Flip, FlipImmut};
+    use super::{Error, Flip, FlipImmut, TryFlipImmut};
 
-    impl<'a, T: Flip + core::fmt::Debug + 'a> FlipImmut<'a, T> for Mutex<T> {
-        type Error = Error<MutexGuard<'a, T>>;
+    impl<T: Flip> TryFlipImmut<T> for Mutex<T> {
+        type Error = Error;
 
-        fn try_flip(&'a self) -> Result<(), Self::Error> {
-            self.try_lock()?.flip();
+        fn try_flip(&self) -> Result<(), Self::Error> {
+            self.try_lock().map_err(|_| Error::StdLockError)?.flip();
 
             Ok(())
         }
 
-        fn try_flipped(&'a self) -> Result<T, Self::Error> {
-            Ok(self.try_lock()?.flipped())
+        fn try_flipped(&self) -> Result<T, Self::Error> {
+            Ok(self.try_lock().map_err(|_| Error::StdLockError)?.flipped())
         }
     }
 
     #[cfg(feature = "parking_lot")]
-    impl<'a, T: Flip + core::fmt::Debug + 'a> FlipImmut<'a, T> for parking_lot::Mutex<T> {
-        type Error = Error<MutexGuard<'a, T>>;
+    impl<T: Flip> TryFlipImmut<T> for parking_lot::Mutex<T> {
+        type Error = Error;
 
-        fn flip(&'a self) {
-            self.lock().flip();
-        }
-
-        fn try_flip(&'a self) -> Result<(), Self::Error> {
+        fn try_flip(&self) -> Result<(), Self::Error> {
             match self.try_lock() {
                 Some(mut v) => {
                     v.flip();
@@ -149,12 +118,36 @@ mod _std {
             }
         }
 
-        fn try_flipped(&'a self) -> Result<T, Self::Error> {
+        fn try_flipped(&self) -> Result<T, Self::Error> {
             match self.try_lock() {
                 Some(v) => Ok(v.flipped()),
                 None => Err(Error::LockError),
             }
         }
+    }
+
+    #[cfg(feature = "parking_lot")]
+    impl<T: Flip> FlipImmut<T> for parking_lot::Mutex<T> {
+        fn flip(&self) {
+            self.lock().flip();
+        }
+
+        fn flipped(&self) -> T {
+            self.lock().flipped()
+        }
+    }
+}
+
+impl FlipImmut<bool> for AtomicBool {
+    fn flip(&self) {
+        let mut value = self.load(std::sync::atomic::Ordering::Relaxed);
+        value.flip();
+        self.store(value, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    fn flipped(&self) -> bool {
+        let value = self.load(std::sync::atomic::Ordering::Relaxed);
+        value.flipped()
     }
 }
 
@@ -184,11 +177,11 @@ mod tests {
     fn test_flip_mutex() {
         assert!(*BOOL.lock().unwrap());
 
-        BOOL.flip();
+        BOOL.try_flip().unwrap();
 
         assert!(!*BOOL.lock().unwrap());
 
-        assert!(BOOL.flipped());
+        assert!(BOOL.try_flipped().unwrap());
     }
 
     #[cfg(feature = "parking_lot")]
@@ -207,16 +200,6 @@ mod tests {
     }
 
     static ATOMIC: AtomicBool = AtomicBool::new(true);
-
-    impl Flip for AtomicBool {
-        fn flipped(&self) -> Self {
-            let mut bool = self.load(std::sync::atomic::Ordering::Relaxed);
-
-            bool.flip();
-
-            Self::new(bool)
-        }
-    }
 
     #[test]
     fn test_flip_atomic() {
