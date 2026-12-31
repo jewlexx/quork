@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0]
+
+### Changed
+
+- Reworked flip traits
+
+## [0.10.0]
+
 ### Changed
 
 - Removed unused `TruncatedFormatter` struct
@@ -24,4 +32,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 For older version's changelogs, see the [releases](https://github.com/jewlexx/dirkill/releases) page.
 
-[Unreleased]: https://github.com/jewlexx/quork/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/jewlexx/quork/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/jewlexx/quork/compare/v0.10.0...v0.11.0
+[0.10.0]: https://github.com/jewlexx/quork/compare/v0.9.1...v0.10.0
