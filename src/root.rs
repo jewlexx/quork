@@ -2,6 +2,7 @@
 
 use crate::sys::Error;
 
+#[must_use]
 #[allow(clippy::module_name_repetitions)]
 /// Checks if the process has root privileges
 ///
