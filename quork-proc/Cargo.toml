@@ -2,7 +2,7 @@
 authors       = ["Juliette Cordor"]
 description   = "The proc macros for quork"
 documentation = "https://docs.rs/quork"
-edition       = "2018"
+edition       = "2024"
 license       = "MIT"
 name          = "quork-proc"
 repository    = "https://github.com/jewlexx/quork.git"

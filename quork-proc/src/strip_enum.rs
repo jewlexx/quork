@@ -1,7 +1,7 @@
-use manyhow::{bail, emit, Emitter, Result};
+use manyhow::{Emitter, Result, bail, emit};
 use proc_macro2::{Ident, Span, TokenStream};
-use quote::{quote, ToTokens};
-use syn::{spanned::Spanned, DeriveInput, Meta, MetaList, MetaNameValue, Variant, Visibility};
+use quote::{ToTokens, quote};
+use syn::{DeriveInput, Meta, MetaList, MetaNameValue, Variant, Visibility, spanned::Spanned};
 
 fn ignore_variant(variant: &Variant) -> Result<bool> {
     let mut emitter = Emitter::new();
@@ -74,7 +74,7 @@ pub fn strip_enum(ast: &DeriveInput) -> Result<TokenStream> {
     let mut emitter = Emitter::new();
 
     let info: StrippedData = match data {
-        syn::Data::Enum(ref e) => {
+        syn::Data::Enum(e) => {
             let variants = e
                 .variants
                 .iter()
