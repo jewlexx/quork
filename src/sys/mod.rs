@@ -1,3 +1,5 @@
+//! OS specific implementations
+
 #[cfg(windows)]
 pub mod win;
 
