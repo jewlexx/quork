@@ -1,16 +1,15 @@
 [package]
-authors = ["Juliette Cordor"]
-categories = ["development-tools", "os", "os::unix-apis", "os::windows-apis"]
-description = "A collection of small things that don't deserve their own crate"
+authors       = ["Juliette Cordor"]
+categories    = ["development-tools", "os", "os::unix-apis", "os::windows-apis"]
+description   = "A collection of small things that don't deserve their own crate"
 documentation = "https://docs.rs/quork"
-edition = "2021"
-homepage = "https://github.com/jewlexx/quork.git"
-keywords = ["admin", "linux", "network", "sys", "windows"]
-license = "MIT OR Apache-2.0"
-name = "quork"
-repository = "https://github.com/jewlexx/quork.git"
-rust-version = "1.81.0"
-version = "0.9.1"
+edition       = "2024"
+keywords      = ["admin", "linux", "network", "sys", "windows"]
+license       = "MIT OR Apache-2.0"
+name          = "quork"
+repository    = "https://github.com/jewlexx/quork.git"
+rust-version  = "1.85.0"
+version       = "0.10.0"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
@@ -18,19 +17,19 @@ version = "0.9.1"
 members = ["quork-proc"]
 
 [dependencies]
-cfg-if = "1.0"
-lock_api = { version = "0.4", optional = true }
-parking_lot = { version = "0.12", optional = true }
-quork-proc = { version = "0.5", path = "quork-proc", optional = true }
-spin = { version = "0.10", optional = true }
-thiserror = { version = "2.0" }
+cfg-if      = "1.0"
+lock_api    = { version = "0.5", optional = true }
+parking_lot = { version = "0.13", optional = true }
+quork-proc  = { version = "0.6", path = "quork-proc", optional = true }
+spin        = { version = "0.12", optional = true }
+thiserror   = { version = "2.0" }
 
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.61", features = [
-    "Win32_System_Com",
+windows = { version = "0.101", features = [
     "Win32_Networking_NetworkListManager",
+    "Win32_System_Com",
 ], optional = true }
-windows-sys = { version = "0.59.0", features = [
+windows-sys = { version = "0.101.0", features = [
     "Win32_Foundation",
     "Win32_Networking",
     "Win32_Security",
@@ -40,19 +39,19 @@ windows-sys = { version = "0.59.0", features = [
 ] }
 
 [target.'cfg(unix)'.dependencies]
-nix = { version = "0.29", features = ["user"] }
+nix = { version = "0.32", features = ["user"] }
 
 [features]
-all = ["macros", "network", "root", "std", "alloc", "traits", "sized_string"]
-alloc = []
-com = []
-default = ["all"]
-macros = ["quork-proc"]
-network = ["windows", "com"]
-root = []
+all          = ["alloc", "macros", "network", "root", "sized_string", "std", "traits"]
+alloc        = []
+com          = []
+default      = ["all"]
+macros       = ["quork-proc"]
+network      = ["com", "windows"]
+root         = []
 sized_string = []
-std = []
-traits = []
+std          = []
+traits       = []
 
 [dev-dependencies]
 is-root = "0.1"

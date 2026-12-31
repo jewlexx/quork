@@ -23,7 +23,7 @@ pub fn attribute(format: TimeFormat, item: &TokenStream) -> TokenStream {
     let ret = &input.sig.output;
     let args = &input.sig.inputs;
     let is_const = &input.sig.constness;
-    let is_unsafe = &input.sig.unsafety;
+    let is_unsafe = &input.sig.safety;
     let is_async = &input.sig.asyncness;
 
     if !inputs.is_empty() {

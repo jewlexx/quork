@@ -10,6 +10,7 @@ pub enum Error {
 }
 
 #[allow(clippy::module_name_repetitions)]
+#[must_use]
 /// Checks if the process has root privileges
 ///
 /// # Errors
