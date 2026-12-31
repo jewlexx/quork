@@ -4,7 +4,7 @@ use core::sync::atomic::{AtomicBool, Ordering};
 
 use windows_sys::Win32::{
     Foundation::S_OK,
-    System::Com::{CoInitializeEx, CoUninitialize, COINIT_MULTITHREADED},
+    System::Com::{COINIT_MULTITHREADED, CoInitializeEx, CoUninitialize},
 };
 
 pub(crate) static COM_INIT: ComInit = ComInit {
@@ -20,7 +20,7 @@ impl ComInit {
     pub(crate) unsafe fn init() {
         if !COM_INIT.initialized.load(Ordering::Relaxed) {
             COM_INIT.initialized.store(
-                CoInitializeEx(core::ptr::null(), COINIT_MULTITHREADED as u32) == S_OK,
+                unsafe { CoInitializeEx(core::ptr::null(), COINIT_MULTITHREADED as u32) } == S_OK,
                 Ordering::Relaxed,
             );
         }

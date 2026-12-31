@@ -10,4 +10,4 @@ pub enum IpVersion {
 }
 
 #[cfg(windows)]
-pub use crate::win::network::*;
+pub use crate::sys::win::network::*;

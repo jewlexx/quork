@@ -4,7 +4,7 @@ use core::mem::{self, MaybeUninit};
 
 use windows_sys::Win32::{
     Foundation::{CloseHandle, INVALID_HANDLE_VALUE},
-    Security::{GetTokenInformation, TokenElevation, TOKEN_ELEVATION, TOKEN_QUERY},
+    Security::{GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation},
     System::Threading::{GetCurrentProcess, OpenProcessToken},
 };
 
@@ -22,7 +22,7 @@ pub fn is_elevated() -> Result<bool> {
 
         // TODO: Handle errors better
         let elevated = {
-            if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) == 0 {
+            if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &raw mut token) == 0 {
                 return Err(Error::ProcessToken);
             }
 
@@ -35,7 +35,7 @@ pub fn is_elevated() -> Result<bool> {
                 TokenElevation,
                 elevation.as_mut_ptr().cast(),
                 size,
-                &mut size,
+                &raw mut size,
             ) == 0
             {
                 if CloseHandle(token) == 0 {

@@ -11,7 +11,7 @@ use windows::Win32::{
             NLM_CONNECTIVITY_IPV6_NOTRAFFIC, NLM_CONNECTIVITY_IPV6_SUBNET,
         },
     },
-    System::Com::{CoCreateInstance, CLSCTX_ALL},
+    System::Com::{CLSCTX_ALL, CoCreateInstance},
 };
 
 use crate::network::IpVersion;
@@ -127,13 +127,15 @@ impl From<Connectivity> for NLM_CONNECTIVITY {
 /// # Safety
 /// - Interacts with windows api
 pub unsafe fn get_networklist_manager() -> windows::core::Result<INetworkListManager> {
-    ComInit::init();
+    unsafe { ComInit::init() };
 
-    CoCreateInstance(
-        &Networking::NetworkListManager::NetworkListManager,
-        None,
-        CLSCTX_ALL,
-    )
+    unsafe {
+        CoCreateInstance(
+            &Networking::NetworkListManager::NetworkListManager,
+            None,
+            CLSCTX_ALL,
+        )
+    }
 }
 
 /// Gets the current connectivity to a network.
@@ -148,7 +150,7 @@ pub unsafe fn get_networklist_manager() -> windows::core::Result<INetworkListMan
 pub unsafe fn get_connectivity(
     manager: &INetworkListManager,
 ) -> windows::core::Result<Connectivity> {
-    let conn = manager.GetConnectivity()?;
+    let conn = unsafe { manager.GetConnectivity() }?;
     Ok(conn.into())
 }
 
