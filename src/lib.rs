@@ -19,12 +19,6 @@ pub mod prelude {
     pub use crate::root::is_root;
 }
 
-#[cfg(windows)]
-pub mod win;
-
-#[cfg(unix)]
-pub mod unix;
-
 #[cfg(feature = "macros")]
 pub mod macros;
 
@@ -40,6 +34,7 @@ pub mod sized_string;
 #[cfg(feature = "root")]
 pub mod root;
 
+pub mod sys;
 #[cfg(feature = "alloc")]
 /// Truncation helpers for truncating strings when formatting
 pub mod truncate;
